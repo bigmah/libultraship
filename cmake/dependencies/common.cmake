@@ -478,9 +478,14 @@ if(NOT TARGET libtcc)
         )
 
         find_program(GNU_MAKE_PROGRAM NAMES make gmake REQUIRED)
+        # <signal.h> on 64-bit ARM Linux uses __u128 since Linux 7, which TinyCC doesn't know.
+        set(TCC_RUNTIME_FLAGS "")
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+            set(TCC_RUNTIME_FLAGS "XFLAGS-unx=-B$(TOPSRC) -D__u128=__uint128_t")
+        endif()
         add_custom_command(
             OUTPUT "${tinycc_SOURCE_DIR}/libtcc1.a"
-            COMMAND ${GNU_MAKE_PROGRAM} -C "${tinycc_SOURCE_DIR}/lib"
+            COMMAND ${GNU_MAKE_PROGRAM} -C "${tinycc_SOURCE_DIR}/lib" ${TCC_RUNTIME_FLAGS}
             DEPENDS
                 tcc_native_bin
                 libtcc
