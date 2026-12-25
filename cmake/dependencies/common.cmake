@@ -478,10 +478,11 @@ if(NOT TARGET libtcc)
         )
 
         find_program(GNU_MAKE_PROGRAM NAMES make gmake REQUIRED)
-        # <signal.h> on 64-bit ARM Linux uses __u128 since Linux 7, which TinyCC doesn't know.
+        # 64-bit ARM Linux: <signal.h> uses __u128 since Linux 7, which TinyCC doesn't know, and GNU ld rejects the unwind
+        # tables that TinyCC writes ("overlapping FDEs").
         set(TCC_RUNTIME_FLAGS "")
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
-            set(TCC_RUNTIME_FLAGS "XFLAGS-unx=-B$(TOPSRC) -D__u128=__uint128_t")
+            set(TCC_RUNTIME_FLAGS "XFLAGS-unx=-B.. -D__u128=__uint128_t -fno-asynchronous-unwind-tables")
         endif()
         add_custom_command(
             OUTPUT "${tinycc_SOURCE_DIR}/libtcc1.a"
