@@ -666,9 +666,10 @@ static uint64_t qpc_to_100ns(uint64_t qpc) {
 }
 
 void GfxWindowBackendSDL2::SyncFramerateWithTime() const {
-    uint64_t t = qpc_to_100ns(SDL_GetPerformanceCounter());
+    int64_t t = qpc_to_100ns(SDL_GetPerformanceCounter());
 
-    const int64_t next = previous_time + 10 * FRAME_INTERVAL_US_NUMERATOR / FRAME_INTERVAL_US_DENOMINATOR;
+    const int64_t interval = 10 * FRAME_INTERVAL_US_NUMERATOR / FRAME_INTERVAL_US_DENOMINATOR;
+    const int64_t next = previous_time + interval;
     int64_t left = next - t;
 #ifdef _WIN32
     // We want to exit a bit early, so we can busy-wait the rest to never miss the deadline
@@ -699,13 +700,10 @@ void GfxWindowBackendSDL2::SyncFramerateWithTime() const {
         t = qpc_to_100ns(SDL_GetPerformanceCounter());
     }
 #endif
-    if (left > 0 && t - next < 10000) {
-        // In case it takes some time for the application to wake up after sleep,
-        // or inaccurate mTimer,
-        // don't let that slow down the framerate.
-        t = next;
-    }
-    previous_time = t;
+    // Stick to the schedule, so that the next frames make up for a late wake-up (macOS is often 1 to 5 ms late) or a
+    // slow frame. Otherwise every delay slows the game down for good, and the sound, which is made once per game
+    // frame, runs dry and crackles. Only after a real stall is there nothing to catch up on.
+    previous_time = t - next < 3 * interval ? next : t;
 }
 
 void GfxWindowBackendSDL2::SwapBuffersBegin() {
