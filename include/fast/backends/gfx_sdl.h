@@ -43,6 +43,7 @@ class GfxWindowBackendSDL2 final : public GfxWindowBackend {
     void HandleEvents() override;
     bool IsFrameReady() override;
     bool IsWindowVisible() override;
+    void WaitForSkippedFrame() override;
     void SwapBuffersBegin() override;
     void SwapBuffersEnd() override;
     double GetTime() override;

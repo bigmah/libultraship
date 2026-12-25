@@ -702,8 +702,12 @@ void GfxWindowBackendSDL2::SyncFramerateWithTime() const {
 #endif
     // Stick to the schedule, so that the next frames make up for a late wake-up (macOS is often 1 to 5 ms late) or a
     // slow frame. Otherwise every delay slows the game down for good, and the sound, which is made once per game
-    // frame, runs dry and crackles. Only after a real stall is there nothing to catch up on.
-    previous_time = t - next < 3 * interval ? next : t;
+    // frame, runs dry and crackles. More than 1/30 s isn't made up for: that was a real stall.
+    previous_time = t - next < _100NANOSECONDS_IN_SECOND / 30 ? next : t;
+}
+
+void GfxWindowBackendSDL2::WaitForSkippedFrame() {
+    SyncFramerateWithTime();
 }
 
 void GfxWindowBackendSDL2::SwapBuffersBegin() {

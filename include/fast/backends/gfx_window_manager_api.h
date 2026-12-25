@@ -2,6 +2,8 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <chrono>
+#include <thread>
 #include "ship/window/Window.h"
 namespace Fast {
 class GfxWindowBackend {
@@ -34,6 +36,11 @@ class GfxWindowBackend {
     // for a non-visible window stalls. Defaults to true for backends that don't track it.
     virtual bool IsWindowVisible() {
         return true;
+    }
+    // Called instead of drawing while the window isn't displayed. Should take as long as a drawn frame, or the game
+    // (and with it the sound) runs too fast. By default it only keeps the loop from spinning.
+    virtual void WaitForSkippedFrame() {
+        std::this_thread::sleep_for(std::chrono::milliseconds(8));
     }
     virtual void SwapBuffersBegin() = 0;
     virtual void SwapBuffersEnd() = 0;
